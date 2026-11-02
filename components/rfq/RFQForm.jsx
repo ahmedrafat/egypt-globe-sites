@@ -18,6 +18,7 @@
 import { trackEvent } from '../../lib/track'
 import { useState, useMemo, useEffect, isValidElement, cloneElement } from 'react'
 import Icon from '../ui/Icon'
+import { rfqFailureMessage, rfqMailto } from '../../lib/rfqFallback'
 
 const INCOTERMS = ['FOB', 'CIF', 'CFR', 'CPT', 'CIP', 'EXW', 'DAP', 'DDP', 'DPU', 'FCA', 'FAS']
 const UNITS = ['MT', 'kg', 'FCL 20ft', 'FCL 40ft', 'FCL 40HC', 'L', 'tonnes (1000 kg)', 'units']
@@ -155,6 +156,7 @@ export default function RFQForm({ products, preselectPath, requestType = 'quote'
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [error, setError] = useState(null)
+  const [failMailto, setFailMailto] = useState(null)
   // Batch 2 (audit UX4) — field-level validation. Native bubbles only
   // showed one field at a time, were not announced with the field, and
   // left no summary.
@@ -307,6 +309,7 @@ export default function RFQForm({ products, preselectPath, requestType = 'quote'
   async function onSubmit(e) {
     e.preventDefault()
     setError(null)
+    setFailMailto(null)
     const errs = validate(form)
     if (Object.keys(errs).length) {
       setErrors(errs)
@@ -386,13 +389,14 @@ export default function RFQForm({ products, preselectPath, requestType = 'quote'
       })
       setSubmitting(false)
       if (!res.ok) {
-        const detail = await res.text().catch(() => '')
-        setError((detail && detail.slice(0, 160)) || 'Could not submit your RFQ. Please email us at export@egyptglobe.com.')
+        setError(rfqFailureMessage(res.status))
+        setFailMailto(rfqMailto(form))
         return
       }
     } catch (err) {
       setSubmitting(false)
-      setError(err?.message || 'Could not submit your RFQ. Please email us at export@egyptglobe.com.')
+      setError(rfqFailureMessage(0))
+      setFailMailto(rfqMailto(form))
       return
     }
     trackEvent(isCoa ? 'coa_submit' : 'rfq_submit')
@@ -455,8 +459,11 @@ export default function RFQForm({ products, preselectPath, requestType = 'quote'
       </div>
 
       {error && (
-        <div className="rounded-xl bg-red-50 border border-red-200 text-red-800 px-4 py-3 text-sm">
+        <div role="alert" className="rounded-xl bg-red-50 border border-red-200 text-red-800 px-4 py-3 text-sm">
           {error}
+          {failMailto && (
+            <> <a href={failMailto} className="font-semibold underline underline-offset-2">Email the export desk with these details</a>.</>
+          )}
         </div>
       )}
 

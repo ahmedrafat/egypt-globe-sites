@@ -1405,10 +1405,10 @@ const INIT_SCRIPT = String.raw`
         },
         body: JSON.stringify(payload)
       }).then(function (r) {
-        if (!r.ok) return r.text().then(function (t) { throw new Error(t ? t.slice(0, 160) : ('HTTP ' + r.status)); });
+        if (!r.ok) throw new Error('http');
         success(ref);
-      }).catch(function (err) {
-        fail('Could not submit (' + (err && err.message ? err.message : 'network error') + '). Please email export@egyptglobe.com.');
+      }).catch(function () {
+        fail('We could not send your request just now. Please try again, or email export@egyptglobe.com and we will reply the same working day.');
       });
     });
   }

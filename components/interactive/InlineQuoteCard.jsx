@@ -20,6 +20,7 @@
  */
 import { useState, useEffect } from 'react'
 import Icon from '../ui/Icon'
+import { rfqFailureMessage, rfqMailto } from '../../lib/rfqFallback'
 
 export default function InlineQuoteCard({ page, prefill = {}, buyerUserId = null }) {
   const [email, setEmail]     = useState('')
@@ -29,6 +30,7 @@ export default function InlineQuoteCard({ page, prefill = {}, buyerUserId = null
   const [incoterm, setIncoterm] = useState('CIF')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError]     = useState(null)
+  const [failMailto, setFailMailto] = useState(null)
   const [refCode, setRefCode] = useState(null)
 
   // Prefill from TransitCalculator selection (if any)
@@ -37,8 +39,11 @@ export default function InlineQuoteCard({ page, prefill = {}, buyerUserId = null
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [prefill])
 
+  const mailtoFor = () => rfqMailto({ company, email, commodity: page.title, quantity, unit: 'MT', incoterm, dest_port: destPort, message: `Inline quote request from ${page.path}` })
+
   async function onSubmit(e) {
     e.preventDefault()
+    setFailMailto(null)
     if (!email || !quantity) {
       setError('Email + quantity are required')
       return
@@ -87,13 +92,14 @@ export default function InlineQuoteCard({ page, prefill = {}, buyerUserId = null
       })
       setSubmitting(false)
       if (!res.ok) {
-        const detail = await res.text().catch(() => '')
-        setError(detail ? detail.slice(0, 160) : `Could not submit (HTTP ${res.status}). Please email export@egyptglobe.com.`)
+        setError(rfqFailureMessage(res.status))
+        setFailMailto(mailtoFor())
         return
       }
     } catch (err) {
       setSubmitting(false)
-      setError(err?.message || 'Could not submit. Please email export@egyptglobe.com.')
+      setError(rfqFailureMessage(0))
+      setFailMailto(mailtoFor())
       return
     }
     setRefCode(ref)
@@ -165,7 +171,12 @@ export default function InlineQuoteCard({ page, prefill = {}, buyerUserId = null
           </Field>
         </div>
 
-        {error && <div className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg p-2.5">{error}</div>}
+        {error && (
+          <div role="alert" className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg p-2.5">
+            {error}
+            {failMailto && <> <a href={failMailto} className="font-semibold underline underline-offset-2">Email the export desk with these details</a>.</>}
+          </div>
+        )}
 
         <button type="submit" disabled={submitting}
           className="egg-btn-primary w-full py-3.5 disabled:opacity-60 disabled:cursor-not-allowed">
