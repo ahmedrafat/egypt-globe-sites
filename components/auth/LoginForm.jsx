@@ -100,7 +100,7 @@ export default function LoginForm() {
               <Input type="email" value={email} onChange={setEmail} required autoComplete="email" placeholder="you@company.com" />
             </Field>
             <Field label="Password" required>
-              <Input type="password" value={password} onChange={setPassword} required autoComplete="current-password" placeholder="•••••••••" />
+              <Input type="password" value={password} onChange={setPassword} required autoComplete="current-password" placeholder="Your password" />
             </Field>
             <button type="submit" disabled={submitting}
               className="egg-btn-primary w-full py-3.5 disabled:opacity-60 disabled:cursor-not-allowed">
